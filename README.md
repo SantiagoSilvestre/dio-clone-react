@@ -68,3 +68,40 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Principais alterações
+
+Resumo das mudanças recentes no repositório e instruções rápidas para teste local:
+
+- Correção de import com diferença de maiúsculas/minúsculas
+	- Arquivo: `src/index.js`
+	- Problema: import estava usando `./pages/App` enquanto a pasta real era `src/Pages` (diferença apenas de casing). Em ambientes com checagem sensível ao caso (TypeScript/IDE) isso causa erro.
+	- Como testar: garanta que o import em `src/index.js` aponte para `./Pages/App` ou renomeie a pasta para `pages` via git para forçar alteração de casing.
+
+- Validação e proteção contra leitura de propriedades indefinidas
+	- Arquivo: `src/pages/login/index.jsx`
+	- Problema: leitura direta de `errors.email.message` e `errors.password.message` causava `TypeError` quando `errors` não possuía a propriedade correspondente.
+	- Alteração: usar optional chaining (`errors.email?.message`) para evitar exceções durante render.
+	- Como testar: executar `npm start`, abrir a página de login e inspecionar console/DevTools ao submeter o formulário vazio.
+
+- Correção de chamada à API e tratamento de erros
+	- Arquivo: `src/pages/login/index.jsx` e `src/services/api.js` (verificar `baseURL`)
+	- Problema: requisição retornando 404 por endpoint incorreto / parâmetros mal formados (ex: `FormData.password` ao invés de `formData.password`, ou nomes de campos diferentes entre front e backend).
+	- Alteração: usar `await api.get('users', { params: { email: formData.email, senha: formData.password } })` e propagar corretamente `formData` (case-sensitive). Tratar erros com `error.response?.data` para mostrar mensagens do backend.
+	- Como testar: com o backend (json-server ou API real) rodando, submeter login válido e checar Network tab para URL construída; se usar json-server, confirme rota `GET /users` com query params.
+
+- Pequenas melhorias de UX
+	- Uso de `react-hook-form` com `yup` para validação e `mode: 'onChange'` para feedback imediato.
+
+Como testar tudo localmente
+
+1. Instale dependências: `npm install`
+2. Inicie o servidor de desenvolvimento: `npm start`
+3. Caso haja um backend em `db.json` utilize `json-server --watch db.json --port 3001` (ou o comando que preferir) e ajuste `src/services/api.js` para apontar `baseURL` para `http://localhost:3001/`.
+4. Abra `http://localhost:3000` e navegue até a página de login (`/login`). Teste cenários: campos vazios, credenciais inválidas, credenciais válidas.
+
+Observações
+
+- Se você renomear pastas apenas alterando o casing no Windows, é recomendado usar `git mv` com um nome temporário para forçar a alteração no histórico Git.
+- Se algo ainda falhar, abra o DevTools → Network e Console para inspecionar a URL da requisição e mensagens de erro retornadas pelo servidor.
+
